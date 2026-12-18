@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airlines Analysis in Power BI – Project Presentation</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><b>Airlines Analysis · Power BI</b><span>←/→ navigate · N notes · F fullscreen · <b id="ctr">1 / 23</b></span></header>
+<div id="prog"><i></i></div>
+<main id="stage"><div id="deck">
+
+<!-- 1 -->
+<section class="s cv"><div class="tag" style="color:#7fe3da">Data Analysis Diploma · Graduation Project</div>
+<h1>Airlines Analysis<br>in Power BI</h1><p class="sub">Routes · Reviews · Safety</p>
+<div class="row c3">
+<div class="cd"><h4>Network (reach)</h4>How many routes, airports and countries an airline serves, how far, how international.</div>
+<div class="cd"><h4>Reputation (customers)</h4>Passenger ratings, category scores and “would you recommend”.</div>
+<div class="cd"><h4>Safety (risk)</h4>Accidents, fatal accidents, fatalities and hull losses per airline.</div></div>
+<div class="row c2"><div class="cd"><h4>Business objective</h4>One report that shows who flies where, how passengers feel, and where safety risk is concentrated. It matters because most airlines in the data are defunct (9,643 of 12,188 per the brief), so one global number can mislead.</div>
+<div class="cd"><h4>Questions the project answers</h4>Which airline has most routes? Best-rated cabin? Deadliest event type? Rating before vs after 2020? Which airlines appear in all three lenses? (18 questions in the brief)</div></div>
+<p style="margin-top:14px"><span class="k ok">Status</span> Pages P00–P08 (B01–B08) built · P09–P15 and 2 tooltip pages pending</p>
+<div class="n" dir="rtl" lang="ar"><p>دي مقدمة المشروع. أنا شغال على تحليل شركات الطيران من تلات زوايا: الشبكة (الشركة بتطير فين وعندها كام خط)، والسمعة (الركاب بيقيّموا إيه)، والأمان (حوادث وضحايا).</p><p>الهدف إني أبني تقرير Power BI واحد، المدير يفهم منه الصورة كلها من غير ما يفتح ملفات Excel. وأقولهم من الأول بصراحة: أنا خلصت لحد صفحة P08، وفاضل باقي الصفحات.</p></div></section>
+
+<!-- 2 -->
+<section class="s"><div class="tag">Project overview</div><h2>Original Requirements vs. What This Deck Shows</h2>
+<div class="row c2">
+<div class="cd"><h4>Required by the brief (Final Project.pdf, 76 pp.)</h4><ul>
+<li>16 report pages (Home + P01–P15) + 2 tooltip pages (T1, T2)</li><li>Star-style model of 12 tables, 12 relationships</li><li>239 DAX measures in 15 display folders, one <code>_Measures</code> table</li><li>44 visual mockups, button navigation, data-decision log (P15)</li><li>Results must reconcile with control totals</li></ul></div>
+<div class="cd t"><h4>Three analytical areas</h4><ul><li><b>Network</b>: routes + airlines (P03, P04, P09, P10)</li><li><b>Reputation</b>: Skytrax-style reviews (P02, P05, P11)</li><li><b>Safety</b>: accident events + summary (P06, P13)</li><li>Cross-lens: Scorecard, Profile, Risk vs Reputation (P07, P08, P14)</li></ul></div></div>
+<div class="row c2"><div class="cd a"><h4>Evidence used (and its limits)</h4><ul><li><span class="k">Brief</span> PDF: requirements, data guide, illustrative values</li><li><span class="k ok">File</span> My <code>.pbip</code> project: Power Query, model, measures, pages</li><li><span class="k nc">No screenshots</span> were included in the upload → each dashboard slide has a screenshot slot (<code>screenshots/B01.png</code> …)</li></ul></div>
+<div class="cd"><h4>Naming</h4>B01–B08 = pages P01–P08 of the brief; P00 Home is shown first. B08 = <b>P08 Airline Profile</b> is the last page with built content in the file.<br><br><span class="k ok">Confirmed</span> · <span class="k pt">Partial</span> · <span class="k no">Not built</span> · <span class="k nc">Not confirmed</span></div></div>
+<div class="n" dir="rtl" lang="ar"><p>هنا بشرح المطلوب في البروشور: 16 صفحة تقرير وصفحتين Tooltip، وموديل من 12 جدول، و239 Measure. المطلوب مقسّم لتلات مجالات: Network وReputation وSafety.</p><p>وانتبه: أنا بفرّق بين المطلوب والمنفّذ. المطلوب من الـ PDF، والمنفّذ من ملف مشروع Power BI بتاعي. ولما بقول B01 لحد B08 قصدي الصفحات P01 لحد P08.</p></div></section>
+
+<!-- 3 -->
+<section class="s"><div class="tag">Raw data</div><h2>Five Source Files, Five Different Grains</h2>
+<table><tr><th>Source file</th><th>One row =</th><th>Rows (brief)</th><th>Key</th><th>Becomes in my model</th></tr>
+<tr><td>airlines_clean</td><td>one airline</td><td>12,188</td><td>airline_id</td><td>Dim_Airline</td></tr>
+<tr><td>routes_enriched</td><td>airline + origin + destination</td><td>59,627</td><td>airline_id + IATA pair</td><td>Fact_Routes → Bridge_Route_Equipment, Dim_Aircraft, Dim_Airport</td></tr>
+<tr><td>skytrax_reviews</td><td>one passenger review</td><td>20,815</td><td>review_id</td><td>Fact_Reviews → Fact_ReviewScores, Review_Words</td></tr>
+<tr><td>accidents_events_clean</td><td>one accident / incident</td><td>919</td><td>accident_id</td><td>Fact_Accidents</td></tr>
+<tr><td>airline_safety_summary</td><td>airline with ≥ 1 accident</td><td>558</td><td>airline_id</td><td>Safety_Summary (validation only)</td></tr></table>
+<div class="row c2" style="margin-top:14px">
+<div class="cd t"><h4>Why several datasets?</h4>Each lens lives in a different sheet with a different grain. They meet only through <code>airline_id</code>; airline names differ between sheets, so names are never used to join.</div>
+<div class="cd a"><h4>Where the data came from</h4><span class="k ok">File</span> Loaded as Excel workbooks (<code>*.xlsx</code>) from a local Downloads folder.<br><span class="k nc">Not confirmed</span> Original provider / collection method: not stated in the provided materials.</div></div>
+<div class="src">Evidence: brief §3–4 (row counts, grains); .pbip Power Query sources (Excel.Workbook). Row counts are the brief’s figures.</div>
+<div class="n" dir="rtl" lang="ar"><p>عندنا 5 ملفات Excel، وكل واحد له Grain مختلف، يعني الصف الواحد معناه حاجة مختلفة: صف = شركة طيران، أو خط طيران، أو تقييم، أو حادثة.</p><p>عشان كدا محتاجين أكتر من ملف، ونربطهم بـ airline_id بس، لأن أسماء الشركات بتختلف من ملف للتاني. وأما مصدر الداتا الأصلي نفسه فمش مكتوب في المواد اللي معايا، فمش هقول حاجة مش متأكد منها.</p></div></section>
+
+<!-- 4 -->
+<section class="s"><div class="tag">Data understanding</div><h2>Profiling: The Data Traps and Where They Show in My Work</h2>
+<table><tr><th>Issue (brief §7)</th><th>Visible handling in my project</th><th></th></tr>
+<tr><td>Unmatched reviews (airline_id = 0)</td><td><code>is_matched</code> column; measures Matched / Unmatched Reviews</td><td><span class="k ok">File</span></td></tr>
+<tr><td>Imputed ratings</td><td><code>imputed_cols</code> parsed → <code>overall_rating_status</code>, 8 <code>*_real</code> columns</td><td><span class="k ok">File</span></td></tr>
+<tr><td>Blank ≠ zero</td><td>Blank codeshare/equipment given labels; DAX uses COALESCE / BLANK on purpose</td><td><span class="k ok">File</span></td></tr>
+<tr><td>Missing distance</td><td><code>distance_band</code> = “No distance” (kept in route counts)</td><td><span class="k ok">File</span></td></tr>
+<tr><td>Non-country values</td><td><code>country_valid</code> only when <code>country_level</code> = country_or_territory</td><td><span class="k ok">File</span></td></tr>
+<tr><td>Partial route coverage</td><td><code>has_routes / has_safety / has_reviews</code> flags + Lens Coverage measures</td><td><span class="k ok">File</span></td></tr>
+<tr><td>Duplicates</td><td>Remove-duplicates steps on review_id, airline_id, accident_id; number removed</td><td><span class="k nc">count not confirmed</span></td></tr>
+<tr><td>Mixed event_date formats</td><td><code>event_date</code> typed as date; yearly analysis uses <code>year</code> column. Handling of text dates</td><td><span class="k nc">not confirmed</span></td></tr>
+<tr><td>Garbled text (Ã, Â)</td><td>Sources are .xlsx; no encoding step in the M code</td><td><span class="k nc">not confirmed</span></td></tr></table>
+<p style="margin-top:8px"><span class="k nc">Not confirmed</span> Column-profiling screenshots (quality / distribution) were not provided, so no profiling tool or percentage is claimed.</p>
+<div class="src">Evidence: brief §7–8; Power Query steps of Fact_Reviews, Fact_Routes, Dim_Airline, Fact_Accidents in the .pbip.</div>
+<div class="n" dir="rtl" lang="ar"><p>قبل التنضيف لازم أفهم الداتا. البروشور بيحذّر من فخاخ: تقييمات مش متربطة بشركة (airline_id بصفر)، وتقييمات اتملت أوتوماتيك (imputed)، والفاضي مش دايمًا صفر، وخطوط من غير مسافة.</p><p>كل فخ من دول شايف أثره في الكود بتاعي، زي عمود is_matched وأعمدة _real. أما صور الـ profiling نفسها فمش معايا، فمش هقول إني استخدمت أداة معينة ولا هقول نسب مش متأكد منها.</p></div></section>
+
+<!-- 5 -->
+<section class="s"><div class="tag">Power Query</div><h2>Data Cleaning: What I Actually Did</h2>
+<table><tr><th style="width:150px">Table</th><th>Actual steps (from the M code)</th><th style="width:330px">Why</th></tr>
+<tr><td>All 5 sources</td><td>Load workbook → promote headers → set data types (date, whole number, true/false, text)</td><td>Correct types make sums, dates and filters work</td></tr>
+<tr><td>Fact_Reviews</td><td>Remove duplicates on <code>review_id</code>; trim 9 text columns</td><td>One row per review; stray spaces break matching</td></tr>
+<tr><td>Fact_Routes</td><td>null codeshare → “Non-codeshare”; null equipment → “Unknown”; trim text; <code>is_international</code> → 0/1 whole number</td><td>Explicit labels instead of blanks; numeric flag for %</td></tr>
+<tr><td>Dim_Airline</td><td>Proper-case <code>status</code>; <code>intl_routes_pct</code> ÷ 100; trim; remove duplicates on <code>airline_id</code></td><td>Consistent Active/Defunct; true percentages; unique dimension key</td></tr>
+<tr><td>Fact_Accidents</td><td>Trim; <code>event_date</code> → date; remove duplicates on <code>accident_id</code>; remove blank rows; rename fatal / hull_loss / shared → <code>is_*</code></td><td>Clean events; clear boolean names</td></tr>
+<tr><td>Safety_Summary</td><td>Trim name; remove duplicates on <code>airline_id</code></td><td>Reliable 1:1 validation table</td></tr></table>
+<p style="margin-top:8px"><b>Before → after (from code):</b> codeshare <code>null</code> → <code>Non-codeshare</code>; <code>status</code> “active” → “Active”. <span class="k nc">Not confirmed</span> Actual before/after screenshots and counts of changed rows were not provided.</p>
+<div class="src">Evidence: .pbip tables Fact_Reviews, Fact_Routes, Dim_Airline, Fact_Accidents, Safety_Summary (partition M code).</div>
+<div class="n" dir="rtl" lang="ar"><p>ده شغل Power Query اللي عملته فعلًا. في كل جدول: رفعت الهيدر، وظبطت أنواع البيانات (تاريخ، رقم، صح/غلط)، وشلت التكرار على المفتاح، وعملت Trim للنصوص عشان المسافات الزيادة متبوّظش الربط.</p><p>وفي جدول الخطوط، القيمة الفاضية في codeshare بقت "Non-codeshare" وفي equipment بقت "Unknown". بس صور قبل وبعد مش موجودة، فأنا بشرح من الكود، ومش هقول أرقام عن عدد الصفوف اللي اتغيّرت.</p></div></section>
+
+<!-- 6 -->
+<section class="s"><div class="tag">Transformation</div><h2>From Cleaned Sheets to an Analysis-Ready Model</h2>
+<div class="row c2">
+<div class="cd t"><h4>New tables built in Power Query / DAX</h4><ul>
+<li><b>Bridge_Route_Equipment</b>: equipment split by space → one row per route + aircraft code</li>
+<li><b>Dim_Aircraft</b>: distinct aircraft codes</li>
+<li><b>Dim_Airport</b>: origin + destination airports appended, distinct IATA, label “IATA - City”</li>
+<li><b>Fact_ReviewScores</b>: 7 category ratings <i>unpivoted</i> (category, score, is_imputed, score_real)</li>
+<li><b>Review_Words</b>: lower-cased words, letters only, stop-words removed, matched reviews only</li>
+<li><b>Dim_Date</b> (CALENDAR of review dates) · <b>Dim_Year</b> (1900–2025, decade, 5-year period)</li></ul></div>
+<div class="cd"><h4>New columns</h4><ul>
+<li><b>Fact_Reviews</b>: <code>rating_band</code> (Satisfied 8–10 / Neutral 5–7 / Dissatisfied 1–4 / Imputed / Unrated), <code>overall_rating_status</code>, <code>is_matched</code>, 8 <code>*_real</code>, <code>lag_days</code></li>
+<li><b>Fact_Routes</b>: <code>route_id</code> (index), <code>distance_band</code> + sort, <code>pair_key</code>, <code>aircraft_count</code></li>
+<li><b>Dim_Airline</b>: <code>country_valid</code>, <code>founding_decade</code>, <code>has_routes / has_safety / has_reviews</code></li>
+<li><b>Fact_Accidents</b>: <code>event_type_label</code>, Fatal Status, Sankey Event Group</li></ul></div></div>
+<div class="cd a"><h4>Why it matters</h4>Row-level logic (real vs imputed, bands, flags) is prepared once, so the measures stay short and every visual uses the same classification rule. <span class="k nc">Not confirmed</span> No merged queries between sources were found; relationships do the joining.</div>
+<div class="src">Evidence: partition code of Bridge_Route_Equipment, Dim_Aircraft, Dim_Airport, Fact_ReviewScores, Review_Words, Dim_Date, Dim_Year.</div>
+<div class="n" dir="rtl" lang="ar"><p>التحويل معناه إني أجهّز الداتا للتحليل. عملت أعمدة جديدة زي rating_band اللي بتصنّف التقييم: راضي أو محايد أو غير راضي. وعملت أعمدة _real اللي بتشيل القيم اللي اتملت أوتوماتيك.</p><p>وعملت جداول جديدة: عملت unpivot للتقييمات السبعة في Fact_ReviewScores، وقسّمت الـ equipment في جدول Bridge، وعملت جدول مطارات من دمج origin وdestination. كل ده عشان الـ Measures تطلع بسيطة والأرقام صح. ولاحظ إني ما عملتش Merge بين الملفات، الربط كله بالعلاقات.</p></div></section>
+
+<!-- 7 -->
+<section class="s"><div class="tag">Data modeling</div><h2>Star-Style Model Centred on Dim_Airline</h2>
+<div class="row cw">
+<div><table><tr><th>Many side → One side</th><th>Type</th></tr>
+<tr><td>Fact_Routes[airline_id] → Dim_Airline</td><td>Many-to-one, single</td></tr>
+<tr><td>Fact_Reviews[airline_id] → Dim_Airline</td><td>Many-to-one, single</td></tr>
+<tr><td>Fact_Accidents[airline_id] → Dim_Airline</td><td>Many-to-one, single</td></tr>
+<tr><td>Fact_Routes[origin_iata] → Dim_Airport[iata]</td><td>Active</td></tr>
+<tr><td>Fact_Routes[dest_iata] → Dim_Airport[iata]</td><td><span class="k pt">Inactive</span> (USERELATIONSHIP)</td></tr>
+<tr><td>Bridge[route_id] → Fact_Routes · Bridge[equipment_code] → Dim_Aircraft</td><td>Many-to-one</td></tr>
+<tr><td>Fact_Reviews[date_published] → Dim_Date[date]</td><td>Many-to-one</td></tr>
+<tr><td>Fact_ReviewScores / Review_Words[review_id] → Fact_Reviews</td><td>Many-to-one</td></tr>
+<tr><td>Fact_Accidents[year] → Dim_Year[year]</td><td>Many-to-one</td></tr>
+<tr><td>Safety_Summary[airline_id] ↔ Dim_Airline</td><td>One-to-one (validation)</td></tr></table></div>
+<div><figure class="shot"><img src="screenshots/model.png" alt="Model view" onerror="this.remove()"><figcaption>Model view screenshot slot: screenshots/model.png</figcaption></figure>
+<div class="cd t"><h4>Roles</h4><b>Facts</b>: Routes, Reviews, ReviewScores, Review_Words, Accidents · <b>Dimensions</b>: Airline, Airport, Aircraft, Date, Year · <b>Bridge</b>: Route_Equipment · <b>Aggregate</b>: Safety_Summary</div></div></div>
+<div class="cd"><h4>Design facts</h4>12 relationships, all 12 required ones present · 28 tables in total = 12 core + <code>_Measures</code> + 15 parameter / helper tables · Dim_Date marked as date table (data category Time); auto date/time appears off · Safety_Summary is not linked to Fact_Accidents (used to validate).</div>
+<div class="src">Evidence: relationships.tmdl, model.tmdl, Dim_Date.tmdl, diagramLayout.json (28 tables). Filter direction is single except the 1:1 link.</div>
+<div class="n" dir="rtl" lang="ar"><p>ده الموديل. Dim_Airline في النص، وحواليه التلات Fact: الخطوط والتقييمات والحوادث. كلهم بيتربطوا بـ airline_id بعلاقة many-to-one واتجاه واحد، يعني الفلتر بيمشي من الـ Dimension للـ Fact.</p><p>علاقة المطار الوجهة inactive، وبفعّلها جوه الـ Measure بـ USERELATIONSHIP. وSafety_Summary علاقتها one-to-one للتحقق بس. عندي 12 علاقة وكلهم مطابقين للمطلوب، وDim_Date معمول عليه Mark as date table. وده بيمنع الأرقام تتضاعف غلط.</p></div></section>
+
+<!-- 8 -->
+<section class="s"><div class="tag">DAX</div><h2>Measures and Business Logic</h2>
+<div class="row c2">
+<div><div class="cd t"><h4>270 measures in <code>_Measures</code> (brief asks for 239)</h4>15 display folders: 01 Airline counts · 02 Network (35) · 03 Airport · 04 Aircraft · 05 Reviews · 06 Category scores · 07 Time &amp; Old vs New · 08 Rating quality · 09 Safety (31) · 10 Lifecycle · 11 Country · 12 Cross-lens · 13 Validation · 14 Titles &amp; formatting · 15 Parameters. Plus 10 un-foldered helpers (Radar, Sankey, Pareto…). <span class="k nc">Exact names vs brief §32</span> not checked.</div>
+<div class="cd"><h4>Key rules</h4><ul><li><b>Reputation Score</b> = Bayesian avg rating × 10</li><li><b>Safety Score</b> = 100 − 5 × accidents per 1,000 routes (0–100)</li><li><b>Network Score</b> = percentile rank of routes</li><li><b>Health Score</b> = weighted mix of the three; BLANK without routes or enough reviews</li><li><b>Validation Errors</b> sums 9 control checks → “ALL CHECKS PASSED”</li></ul></div></div>
+<div><pre>Matched Reviews =
+ CALCULATE([Total Reviews], Fact_Reviews[airline_id] &lt;&gt; 0)
+
+Avg Rating =
+ CALCULATE(AVERAGE(Fact_Reviews[overall_rating_real]),
+           Fact_Reviews[airline_id] &lt;&gt; 0)
+
+Reviews Old =
+ CALCULATE([Matched Reviews], REMOVEFILTERS(Dim_Date),
+           Fact_Reviews[date_published] &lt; [Cutoff Selected])
+
+Routes In =
+ CALCULATE([Total Routes],
+   USERELATIONSHIP(Fact_Routes[dest_iata], Dim_Airport[iata]))
+
+Bayesian Avg = (N·R + M·C) / (N + M)</pre>
+<div class="cd a"><h4>Measure vs column</h4>Row flags live in Power Query / columns; anything that must react to slicers is a measure.</div></div></div>
+<div class="src">Evidence: _Measures.tmdl (270 measures; formulas shown are as written, Bayesian line summarised). KPI results are not claimed.</div>
+<div class="n" dir="rtl" lang="ar"><p>الـ DAX هو اللي بيحسب الأرقام. عندي 270 Measure في جدول _Measures واحد، موزّعين على 15 فولدر. دول أكتر من الـ 239 المطلوبين لأن فيه Measures مساعدة للعناوين والـ visuals المخصصة.</p><p>مثال: Avg Rating بيحسب متوسط التقييمات الحقيقية بس، ومن غير التقييمات اللي airline_id بتاعها صفر. وHealth Score بيجمع السمعة والأمان والشبكة بأوزان. والقاعدة عندي: اللي لازم يتغيّر مع الـ Slicer يبقى Measure، واللي هو علامة على الصف يتعمل مرة واحدة في Power Query.</p></div></section>
+
+<!-- 9 -->
+<section class="s"><div class="tag">Dashboard · P00</div><h2>Home: Navigation and Status Control</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose</h4>Entry point: where do I go, and am I looking at All, Active or Defunct airlines?<br><br><b>Questions:</b> which page answers my question? Which status am I viewing?</div>
+<div class="cd"><h4>In the file</h4><ul><li>16 page-navigation buttons (P01–P15; Data decisions also → P15)</li><li>P08 button action disabled: opens by drill-through only</li><li>3 bookmark buttons: All / Active / Defunct (they set the Status slicer)</li><li>Status slicer, synced across pages</li><li>Custom white icons per page tile</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B00.png" alt="P00 Home" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B00.png</figcaption></figure>
+<div class="cd a"><h4>Not confirmed</h4>Data-through label on Home (measure exists); “opens by drill-through” text on the P08 tile.</div></div></div>
+<div class="cd"><h4>Role in the story</h4>Tells the Network → Reputation → Safety story in order, and makes the Active/Defunct choice a conscious one.</div>
+<div class="src">Evidence: .pbip page P00 (visual links, bookmarks All/Active/Defunct). Brief §13.</div>
+<div class="n" dir="rtl" lang="ar"><p>دي صفحة الـ Home، نقطة الدخول للتقرير. فيها أزرار بتودّي لصفحات P01 لحد P15، وزرار P08 مقفول لأن الصفحة دي بتتفتح بالـ drill-through بس.</p><p>وفيه تلات أزرار Bookmark: All وActive وDefunct، بيغيّروا فلتر الـ Status. ده مهم لأن القصة بتتغيّر كتير بين الشركات الشغالة والمنتهية. وزرار Data decisions رايح لـ P15 اللي لسه ما اتبنتش.</p></div></section>
+
+<!-- 10 -->
+<section class="s"><div class="tag">B01 · Dashboard · P01</div><h2>Executive Summary</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>How big is the industry and how healthy is each lens?<br><br>• How many airlines, routes, reviews, accidents?<br>• Which lenses have data for which airlines?<br>• How do Active and Defunct differ?<br>• Is passenger opinion improving?</div>
+<div class="cd"><h4>Visuals in the file</h4><ul><li>3 slicers: Status, Country, Review Year</li><li>12 KPI cards in brief order (Airlines → Fatalities)</li><li>Coverage table + bar (V02)</li><li>Active vs Defunct table + 100% bar (V03)</li><li>Reviews + Avg Rating by year (combo) and line chart (V04)</li><li>Dynamic narrative text box; Home button</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B01.png" alt="P01" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B01.png</figcaption></figure>
+<div class="cd a"><h4>Not confirmed</h4>Anomaly detection (V04); data-through label placement; text box is measure-driven, not confirmed as native Smart Narrative.</div></div></div>
+<div class="cd"><h4>Designed insight &amp; interaction</h4>Coverage prevents ranking airlines on a lens they lack; every card reacts to the Status slicer. Narrative text comes from the <code>Executive Narrative</code> measure family.</div>
+<div class="src">Evidence: .pbip page P01 (29 containers). Brief §14 (V01–V04). KPI values are not quoted: brief values are illustrative.</div>
+<div class="n" dir="rtl" lang="ar"><p>الصفحة دي بتجاوب: الصناعة كبيرة قد إيه، وكل عدسة حالتها إيه. فيها 12 كارت بنفس ترتيب البروشور: الشبكة وبعدين السمعة وبعدين الأمان.</p><p>وفيها جدول Coverage بيوضّح إن مش كل شركة عندها كل البيانات، وجدول Active مقابل Defunct، وشارتين للتقييمات بالسنة، ونص ديناميكي بيتغيّر مع الفلتر. الأرقام الفعلية هقراها من الشاشة وقت العرض، لأن أرقام البروشور توضيحية.</p></div></section>
+
+<!-- 11 -->
+<section class="s"><div class="tag">B02 · Dashboard · P02</div><h2>Reviews By Date Summary</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>What changed between the old and the new period?<br><br>• Which airlines improved or dropped after the cutoff?<br>• Is the “new” period thin enough to be noise?<br>• Do Old + New add up to all matched reviews?</div>
+<div class="cd"><h4>Visuals in the file</h4><ul><li>Start Date and End Date dropdowns (default fallback 1 Jan 2024)</li><li>Check card “Old + New”</li><li>Table: reviews Old/New, rating Old/New, change</li><li>Dumbbell (custom): rating Old vs New</li><li>Second table of review counts</li><li>Monthly columns coloured by cutoff; Status slicer</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B02.png" alt="P02" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B02.png</figcaption></figure>
+<div class="cd a"><h4>Not confirmed</h4>Top-8 limit, red/green arrows and total row; constant cutoff line.</div></div></div>
+<div class="cd"><h4>Logic &amp; interaction</h4>Old = published before Start; New = Start to End; matched reviews, real ratings only; blank (not 0) when a period has no reviews. A visual interaction links the Start slicer to the monthly chart.</div>
+<div class="src">Evidence: .pbip page P02; measures Reviews Old/New, Rating Change, Old + New Check. Brief §15.</div>
+<div class="n" dir="rtl" lang="ar"><p>الصفحة دي بتقارن التقييمات قبل وبعد تاريخ معيّن. المستخدم يختار Start وEnd، والـ Measures بتحسب Old وNew. وفيه كارت check بيتأكد إن Old + New بيساوي كل التقييمات المتربطة بشركات.</p><p>وفيه جدول وشارت dumbbell بيوضّحوا مين تحسّن ومين وقع. التاريخ الافتراضي جوه الـ Measure هو 1 يناير 2024 زي البروشور. وبصراحة، الـ Top 8 والأسهم الحمرا والخضرا مش متأكد منهم من الملف.</p></div></section>
+
+<!-- 12 -->
+<section class="s"><div class="tag">B03 · Dashboard · P03</div><h2>Network Overview</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>Who flies how much, how far and how international?<br><br>• Which networks dominate?<br>• Is the market short- or long-haul?<br>• Where is capacity concentrated?<br>• Do routes counted = sum of routes_n?</div>
+<div class="cd"><h4>Visuals in the file</h4><ul><li>Top N slicer (10 / 20 / 50) + Status slicer</li><li>Reconciliation card</li><li>Airline table (country, status, airports, countries, Intl %, avg km)</li><li>Top-airlines bar; tooltip adds airports, countries, Intl %, km</li><li>Distance-band column + table with share</li><li>Map and Decomposition Tree (status → country → airline)</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B03.png" alt="P03" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B03.png</figcaption></figure>
+<div class="cd a"><h4>Not confirmed</h4>Drill-through test from bars/table (P08 accepts airline_id); purpose of the Back button on this page.</div></div></div>
+<div class="cd"><h4>Logic</h4>International % = international routes ÷ routes with a flag. “No distance” band keeps unflagged routes so bands add to Total Routes.</div>
+<div class="src">Evidence: .pbip page P03 (13 containers). Brief §16 (V07–V10).</div>
+<div class="n" dir="rtl" lang="ar"><p>دي صفحة الشبكة: مين بيطير أكتر وأبعد وقد إيه دولي. فيه Top N بيغيّر الترتيب بين 10 و20 و50، وكارت Reconciliation بيتأكد إن عدد الخطوط اللي اتعدّت من جدول الخطوط يساوي مجموع routes_n.</p><p>وفيه شرائح المسافة، وخريطة، وDecomposition Tree بيفكّك الخطوط بالحالة ثم الدولة ثم الشركة. ونسبة الدولي بتتحسب على الخطوط اللي ليها علامة بس.</p></div></section>
+
+<!-- 13 -->
+<section class="s"><div class="tag">B04 · Dashboard · P04</div><h2>Country Summary</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>How do airline home markets compare?<br><br>• Which home countries have most routes?<br>• Do big domestic markets rate differently from small international ones?</div>
+<div class="cd"><h4>Visuals in the file</h4><ul><li>Min Reviews slider (what-if) + Status slicer</li><li>Country table: airlines, routes, Intl %, avg km, reviews, avg rating, recommend %</li><li>Scatter: routes vs avg rating by country, bubble = airlines with routes</li></ul><p style="margin-top:6px">Uses <code>country_valid</code> so subnational / continent rows are excluded.</p></div>
+<div><figure class="shot"><img src="screenshots/B04.png" alt="P04" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B04.png</figcaption></figure>
+<div class="cd a"><h4>Not confirmed</h4>Top-8 limit, data bars / colour scale, total row, log scale and average line on the scatter.</div></div></div>
+<div class="cd"><h4>Logic</h4>Country display measures return blank where reviews fall under the Min Reviews value, so thin markets do not distort the comparison.</div>
+<div class="src">Evidence: .pbip page P04 (7 containers); Country * Display measures. Brief §17 (V11).</div>
+<div class="n" dir="rtl" lang="ar"><p>هنا بقارن الدول الأم للشركات: كام شركة، كام خط، نسبة الدولي، متوسط المسافة، والتقييم. وفيه Scatter بيقارن حجم الشبكة بالتقييم.</p><p>الـ Slicer بتاع Min Reviews بيخفي الدول اللي تقييماتها قليلة عشان متضلّلش. وبصراحة مش متأكد من الملف إني طبقت أعلى 8 دول والـ Conditional formatting بالظبط، فهقولها "غير مؤكد" لو اتسألت.</p></div></section>
+
+<!-- 14 -->
+<section class="s"><div class="tag">B05 · Dashboard · P05</div><h2>Reviews Analysis</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>What do passengers think, by year, category and cabin?<br><br>• Which cabin is unhappiest?<br>• Weakest category? Rating before vs after 2020?<br>• What do unhappy vs happy passengers write?<br>• What drives recommendation?</div>
+<div class="cd"><h4>Visuals in the file (19 containers)</h4><ul><li>Slicers: cabin class, review year, airline, status</li><li>Cards: avg rating before 2020 / 2020 onwards</li><li>Tables: by year, by category (real values n), by cabin</li><li>Heat matrix category × cabin; 100% bar of rating bands by cabin</li><li>Category bar; Radar (custom); 2 word clouds (custom)</li><li>Key Influencers on recommendation</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B05.png" alt="P05" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B05.png</figcaption></figure>
+<div class="cd a"><h4>Honest note</h4>19 containers exceed the brief’s “max 6 visuals per page” design rule. Matrix colour scale: not confirmed.</div></div></div>
+<div class="cd"><h4>Logic</h4>All scores use real values only (imputed excluded); n shown beside each category score. Rating band rule is one column reused everywhere.</div>
+<div class="src">Evidence: .pbip page P05; Fact_ReviewScores; brief §18 (V12–V17).</div>
+<div class="n" dir="rtl" lang="ar"><p>ده تحليل التقييمات: بالسنة، وبالفئة (راحة الكرسي، الخدمة، الواي فاي...)، وبالكابينة. فيه كروت قبل وبعد 2020، وWord Cloud للكلمات، وRadar لمقارنة 3 شركات، وKey Influencers عشان نعرف إيه اللي بيخلّي الراكب يوصي بالشركة.</p><p>والمهم إن كل الحسابات بالقيم الحقيقية بس، وجنب كل تقييم عدد القيم الحقيقية. وبعترف إن الصفحة زحمة: 19 عنصر، والبروشور بيطلب 6 كحد أقصى.</p></div></section>
+
+<!-- 15 -->
+<section class="s"><div class="tag">B06 · Dashboard · P06</div><h2>Safety Analysis</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>Which events, when, with what outcome?<br><br>• Deadliest event type?<br>• How do events and fatalities change by 5-year period?<br>• How does an event type flow to fatal / hull loss?</div>
+<div class="cd"><h4>Visuals in the file</h4><ul><li>Status slicer + <b>Safety Metric</b> field parameter (Accidents / Fatal Accidents / Fatalities / Hull Losses)</li><li>Table by event type; table by 5-year period</li><li>Pareto: fatalities + cumulative % by event type</li><li>Combo: 5-year trend driven by the metric</li><li>Sankey (custom): event group → fatal status → hull loss</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B06.png" alt="P06" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B06.png</figcaption></figure>
+<div class="cd a"><h4>Gaps</h4><span class="k nc">Not seen</span> Safety Record Note card (measure exists); partial-period label. Unexpected drill-through binding on Hull Losses: purpose not confirmed.</div></div></div>
+<div class="cd"><h4>Logic</h4>Sankey is fed by a helper table <code>Safety Sankey Links</code> (two link sets). Safety note rule: zero accidents ≠ proven safe.</div>
+<div class="src">Evidence: .pbip page P06 (11 containers); Safety Metric parameter; brief §19 (V18–V20).</div>
+<div class="n" dir="rtl" lang="ar"><p>صفحة الأمان: إيه أنواع الحوادث، وإمتى حصلت، وإيه نتيجتها. فيها Slicer للـ Metric (حوادث أو وفيات أو Hull losses)، وجدولين، وPareto، وSankey بيتتبّع نوع الحادثة لحد ما يبان لو كانت قاتلة وهل الطيارة اتدمّرت.</p><p>ملحوظة صريحة: الـ Measure اللي بتكتب إن "صفر حوادث مش معناه آمنة" موجودة في الموديل، بس مش شايفها متحطة على الصفحة.</p></div></section>
+
+<!-- 16 -->
+<section class="s"><div class="tag">B07 · Dashboard · P07</div><h2>Airline Scorecard</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>All three lenses in one row per airline.<br><br>• Which airlines are loved <i>and</i> safe?<br>• Which are on a watch list?<br>• Do small airlines distort accident rates?</div>
+<div class="cd"><h4>Visuals in the file</h4><ul><li>Min Reviews + Min Routes sliders, Status slicer</li><li>Quadrant scatter: avg rating vs accidents per 1,000 routes, bubble = routes, median line + constant line</li><li>Scorecard table: airline, status, accidents, avg rating, plus scorecard measures</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B07.png" alt="P07" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B07.png</figcaption></figure>
+<div class="cd a"><h4>Not confirmed</h4>Rating sparkline, data bars, dash rule display, T1 tooltip (T1 is empty).</div></div></div>
+<div class="cd"><h4>Logic</h4><code>Quadrant</code> measure needs minimum routes and reviews and compares rating and accident-rate medians (labels include “Star” and “Loved but risky”). Rate = accidents × 1,000 ÷ routes.</div>
+<div class="src">Evidence: .pbip page P07 (9 containers); measures Quadrant, Accident Rate (Quadrant). Brief §20 (V21–V22).</div>
+<div class="n" dir="rtl" lang="ar"><p>ده الـ Scorecard: كل شركة في صف واحد عبر التلات عدسات. فيه Scatter بيقسّم الشركات لأربع مناطق باستخدام الـ median، وسلايسرز للحد الأدنى للتقييمات وللخطوط عشان الشركات الصغيرة متبوّظش المقارنة.</p><p>الجدول فيه التقييم والحوادث، لكن الـ sparkline والـ data bars مش متأكد منهم. ومتنساش إن صفر حوادث معناه مفيش حوادث مسجلة في الملف، مش إن الشركة آمنة.</p></div></section>
+
+<!-- 17 -->
+<section class="s"><div class="tag">B08 · Dashboard · P08 · Current stopping point</div><h2>Airline Profile (Drill-through)</h2>
+<div class="row c3">
+<div class="cd t"><h4>Purpose &amp; questions</h4>Everything about one airline.<br><br>• How big is its network and how is it ranked?<br>• What do passengers say, by category and year?<br>• What accidents are on record?</div>
+<div class="cd"><h4>Visuals in the file (24 containers)</h4><ul><li>14 KPI cards: status, years active, routes, airports, Intl %, countries, avg km, reviews, rating, recommend %, accidents, fatalities, routes rank, rating rank</li><li>Tables: category scores (n), rating by year, accident list, routes</li><li>Category score bar (red / amber / green)</li><li>Back and Home buttons</li></ul></div>
+<div><figure class="shot"><img src="screenshots/B08.png" alt="P08" onerror="this.remove()"><figcaption>Screenshot slot: screenshots/B08.png</figcaption></figure>
+<div class="cd"><h4>Interaction</h4><span class="k ok">Confirmed</span> Drill-through bound to <code>Dim_Airline[airline_id]</code>; Back action.<br><span class="k nc">Not confirmed</span> Profile title placement; dash for years &lt; 5 reviews.</div></div></div>
+<div class="cd r"><h4>Stopping point</h4>P08 is the last page with built content. P09–P15 contain only a title, Home button and three slicers.</div>
+<div class="src">Evidence: .pbip page P08 (drill-through page binding on airline_id). Brief §21 (V23).</div>
+<div class="n" dir="rtl" lang="ar"><p>دي آخر صفحة خلصتها: Airline Profile. بتتفتح بالـ drill-through من اسم أي شركة، بالـ airline_id. فيها 14 كارت: الحالة والسنين والخطوط والمطارات والتقييم والحوادث والترتيب، وكمان جداول للتقييم بالفئة وبالسنة والخطوط وقايمة الحوادث. وفيها زرار Back وHome.</p><p>وهنا بيقف شغلي. الصفحات اللي بعدها موجودة كهيكل بس، من غير رسومات.</p></div></section>
+
+<!-- 18 -->
+<section class="s"><div class="tag">Interactivity</div><h2>What Works Today vs. What Is Planned</h2>
+<table><tr><th>Feature</th><th>Status</th><th>Evidence in file</th></tr>
+<tr><td>Button navigation, tabs hidden</td><td><span class="k ok">Confirmed</span></td><td>Home → P01–P15; Home button on P01–P15; pages except Home hidden in view mode</td></tr>
+<tr><td>Status bookmarks (All / Active / Defunct)</td><td><span class="k ok">Confirmed</span></td><td>3 bookmarks scoped to the Home Status slicer</td></tr>
+<tr><td>Synced slicers</td><td><span class="k ok">Confirmed</span></td><td>Sync groups: status (all pages), country, year (P01, P09–P15)</td></tr>
+<tr><td>Drill-through to Airline Profile</td><td><span class="k ok">Confirmed</span></td><td>P08 bound to airline_id; Back button</td></tr>
+<tr><td>What-if / Top N / date controls</td><td><span class="k ok">Confirmed</span></td><td>Min Reviews, Min Routes, Top N, Start / End date slicers</td></tr>
+<tr><td>Field parameter</td><td><span class="k pt">Partial</span></td><td>Safety Metric used on P06; Review / Network metric exist in model, not on built pages</td></tr>
+<tr><td>Dynamic text / conditional colour</td><td><span class="k ok">Confirmed</span></td><td>Narrative text box (P01); Cutoff Color on P02; title &amp; colour measures</td></tr>
+<tr><td>Tooltips</td><td><span class="k pt">Partial</span></td><td>Standard tooltips with extra fields (P01–P03, P05); T1 / T2 pages exist but are empty and not assigned</td></tr>
+<tr><td>Weight sliders, data-decision log</td><td><span class="k no">Planned</span></td><td>Weight tables exist; P14 / P15 not built</td></tr></table>
+<div class="src">Evidence: .pbip page.json, visual links, bookmarks, syncGroup settings. Not tested by clicking in Power BI Desktop.</div>
+<div class="n" dir="rtl" lang="ar"><p>هنا بفرّق بين اللي شغال فعلًا واللي لسه مخطط. شغال: أزرار التنقل، والـ Bookmarks، والـ Slicers المتزامنة للـ Status، والـ drill-through، والـ parameters.</p><p>مش متبني: صفحتين الـ Tooltip، T1 وT2، موجودين بس فاضيين ومش متوصلين بأي visual. الـ Tooltip الشغالة دلوقتي هي العادية اللي فيها حقول إضافية. وكمان أنا قريت الإعدادات من الملف، ما جرّبتش كل زرار بإيدي، فخد بالك لو حد طلب تجربة حيّة.</p></div></section>
+
+<!-- 19 -->
+<section class="s"><div class="tag">Key findings</div><h2>What Can Be Stated Honestly</h2>
+<div class="row c2">
+<div class="cd t"><h4>Verified in my project files</h4><ul><li>5 sources loaded and shaped; 12 core tables, 12 relationships</li><li>270 measures; Validation measures for 9 control checks exist</li><li>9 of 16 report pages built (P00–P08)</li><li>Model flags and rules for unmatched / imputed / blank data</li></ul>
+<p style="margin-top:6px"><span class="k nc">Not confirmed</span> My own KPI results (not in the provided materials).</p></div>
+<div class="cd a"><h4>Storyline check documented in the brief</h4><small>Reported by the brief from the supplied files; reconcile on my report before quoting. Page-mockup numbers (e.g. 13,747 airlines) are illustrative, not findings.</small>
+</div></div>
+<div style="margin-top:2px">
+<div class="bar t"><div>Active airlines’ share of all routes</div><span><b style="width:83%"></b></span><b>83%</b></div>
+<div class="bar"><div>Defunct airlines’ share of accidents</div><span><b style="width:33%"></b></span><b>33%</b></div>
+<div class="bar"><div>Defunct airlines’ share of fatalities</div><span><b style="width:38%"></b></span><b>38%</b></div>
+<div class="bar r"><div>Crashes: share of all fatalities (335 of 919 events)</div><span><b style="width:64%"></b></span><b>64%</b></div>
+<div class="bar t"><div>Business class satisfied (8–10)</div><span><b style="width:48%"></b></span><b>48%</b></div>
+<div class="bar"><div>Economy satisfied (8–10)</div><span><b style="width:33%"></b></span><b>33%</b></div>
+<div class="bar a"><div>Reviews where Wi-Fi rating is imputed</div><span><b style="width:83%"></b></span><b>83%</b></div></div>
+<p style="font-size:13px;margin-top:6px">Also per brief: only 90 of 12,188 airlines have routes, matched reviews and a safety record; lowest yearly average rating is 2021 (2.77); reviews end 01 Nov 2025.</p>
+<div class="src">Evidence: brief §12 “Quick findings”; .pbip structure. No result is computed from my model here.</div>
+<div class="n" dir="rtl" lang="ar"><p>الأرقام اللي في الشريحة دي مكتوبة في البروشور كـ storyline check، يعني مش نتيجة أنا طلّعتها. فلازم قبل العرض أفتح الداتا وأقارنها بالـ Dashboard بتاعي، وأقول للجنة إنها من البروشور.</p><p>أرقام الصفحات في البروشور زي 13,747 شركة توضيحية بس، فمش هستخدمها كنتايج. اللي أقدر أأكّده فعلًا هو بنية المشروع: الجداول والعلاقات والـ Measures والصفحات.</p></div></section>
+
+<!-- 20 -->
+<section class="s"><div class="tag">Current progress</div><h2>Completed Work and Stopping Point</h2>
+<div class="st"><i class="ok">P00</i><i class="ok">P01</i><i class="ok">P02</i><i class="ok">P03</i><i class="ok">P04</i><i class="ok">P05</i><i class="ok">P06</i><i class="ok">P07</i><i class="ok">P08</i><i class="pt">P09</i><i class="pt">P10</i><i class="pt">P11</i><i class="pt">P12</i><i class="pt">P13</i><i class="pt">P14</i><i class="pt">P15</i><i>T1</i><i>T2</i></div>
+<p style="font-size:13px"><span class="k ok">Built</span> 9 of 16 report pages · <span class="k pt">Shell only</span> 7 pages (title, Home button, 3 slicers) · <span class="k">Empty</span> 2 tooltip pages · V01–V23 addressed; 18 report visuals remain (V24–V26, N01–N12, N15–N17)</p>
+<div class="row c3">
+<div class="cd t"><h4>Done</h4><ul><li>5 sources cleaned in Power Query</li><li>Model: 12 core tables, 12 relationships, date tables</li><li>270 measures + parameters</li><li>Pages P00–P08, Home navigation, bookmarks</li><li>Drill-through P08; 4 custom visuals registered</li></ul></div>
+<div class="cd a"><h4>Partial / unverified</h4><ul><li>P01 anomaly detection, label</li><li>P02 top-8, arrows, cutoff line</li><li>P04 top-8 + formatting</li><li>P06 safety note card</li><li>P07 sparkline / data bars</li><li>Measure names vs brief §32</li></ul></div>
+<div class="cd r"><h4>Not built</h4><ul><li>P09–P15 visuals and tables</li><li>T1 / T2 content + assignment</li><li>Weight sliders (P14)</li><li>Data-decision log (P15)</li><li>Final control-total validation</li></ul></div></div>
+<div class="cd"><h4>Actual stopping point: B08 = P08 Airline Profile</h4></div>
+<div class="src">Evidence: .pbip pages (visual counts per page). Percentages are not claimed beyond these counts.</div>
+<div class="n" dir="rtl" lang="ar"><p>دي حالة المشروع بصراحة: Home وP01 لحد P08 مبنيين. P09 لحد P15 فيهم هيكل بس: عنوان وزرار Home وتلات Slicers من غير رسومات. وصفحتين الـ Tooltip فاضيين.</p><p>الموديل خلص، والـ Measures لأغلب الصفحات الباقية موجودة أصلًا، فالمتبقي هو بناء الـ visuals والفورمات. وفيه كام نقطة في الصفحات المبنية لسه محتاجة أتأكد منها.</p></div></section>
+
+<!-- 21 -->
+<section class="s"><div class="tag">Remaining work</div><h2>Completion Plan After B08</h2>
+<table><tr><th style="width:40px">#</th><th style="width:330px">Task</th><th>How</th></tr>
+<tr><td>1</td><td>Close “not confirmed” items on P01–P08</td><td>Compare each page with its brief section; fix gaps (P06 note card, P07 sparkline, P04 top-8)</td></tr>
+<tr><td>2</td><td>P09 Airport &amp; Route Explorer · P10 Aircraft</td><td>Measures exist (folders 03, 04: Airport Connectivity, Routes by Aircraft…); build N01–N03</td></tr>
+<tr><td>3</td><td>P11 Traveller &amp; Cabin · P12 Lifecycle</td><td>Reuse review model and folder 10 (Survival %, Airlines Started / Ended); N04–N09, N11</td></tr>
+<tr><td>4</td><td>P13 Safety Deep Dive · P14 Risk vs Reputation</td><td>Folder 09 + Health Score with 3 weight sliders; N10, N15–N17</td></tr>
+<tr><td>5</td><td>T1 / T2 tooltip pages</td><td>Resize, add trend / airport visuals, assign to airline and airport visuals</td></tr>
+<tr><td>6</td><td>P15 Data Quality &amp; Documentation</td><td>Validation banner + 9 check cards (folder 13 ready), decision log, imputation chart</td></tr>
+<tr><td>7</td><td>Final validation</td><td>Reconcile control totals, Active + Defunct = total, exact measure names, Home-button consistency</td></tr>
+<tr><td>8</td><td>Rehearse the story</td><td>Network → Reputation → Safety → airlines in all three lenses; explain data traps via P15</td></tr></table>
+<div class="src">Evidence: brief §10, §32, §34–35; measure folders present in _Measures.tmdl. Order is my proposed plan, not a record of completed work.</div>
+<div class="n" dir="rtl" lang="ar"><p>خطة الإنجاز بالترتيب: أول حاجة أقفل النقط غير المؤكدة في P01 لحد P08. بعدين أبني P09 وP10 وP11 وP12، وبعدين P13 وP14، وبعدين صفحتين الـ Tooltip، وآخر حاجة P15 والـ Validation النهائي.</p><p>وده منطقي لأن Measures أغلب الصفحات دي جاهزة فعلًا في الموديل، يعني الشغل المتبقي هو الـ visuals والفورمات مش الحسابات. وفي الآخر هراجع كل الإجماليات مع الأرقام المرجعية.</p></div></section>
+
+<!-- 22 -->
+<section class="s"><div class="tag">Final slide</div><h2>Summary: What I Built, Learned and Will Do Next</h2>
+<div class="row c3">
+<div class="cd t"><h4>Built</h4><ul><li>Clean, typed sources with explicit rules for unmatched, imputed and blank data</li><li>A 12-table star-style model with 12 relationships</li><li>270 measures with reusable rating-band and real-value logic</li><li>Home + 8 analytical pages (B01–B08)</li></ul></div>
+<div class="cd"><h4>Learned</h4><ul><li>Know each file’s grain before joining</li><li>Join on <code>airline_id</code>, never on names</li><li>Prepare row logic in Power Query; use measures for slicer-driven numbers</li><li>Show coverage before comparing airlines</li></ul></div>
+<div class="cd a"><h4>Next</h4><ul><li>Build P09–P15 and T1 / T2</li><li>Document data decisions (P15)</li><li>Reconcile all control totals</li><li>Confirm the open items on B01–B08</li></ul></div></div>
+<div class="cd r"><h4>Current status</h4>9 of 16 report pages built · stopping point B08 (P08 Airline Profile) · model and measure layer largely in place.</div>
+<div class="n" dir="rtl" lang="ar"><p>الخلاصة: اتعلّمت إزاي أحوّل 5 ملفات لموديل نجمي سليم، وأتعامل مع الفخاخ بتاعة الداتا، وأكتب Measures، وأبني Dashboard فيها تنقّل. والحالة الحالية: 9 صفحات من 16 مبنيين، ووقفت عند P08.</p><p>الخطوات الجاية: باقي الصفحات والـ Tooltips وصفحة التوثيق، وبعدين أراجع كل الإجماليات. وده مكتوب بصراحة من غير ما أدّعي حاجة لسه ما خلصتش.</p></div></section>
+
+<!-- 23 -->
+<section class="s"><div class="tag">Technical committee questions</div><h2 style="margin-bottom:8px">Likely Questions and Honest Answers (click to open)</h2>
+<div class="qa">
+<details><summary>1. Why Power BI?</summary><p>عشان فيه كل المراحل في ملف واحد: تنضيف بـ Power Query، وموديل علاقات، وحسابات DAX، وتقارير تفاعلية. وده المطلوب بالظبط: مدير يفتح تقرير واحد ويفهم الشبكة والسمعة والأمان من غير Excel.</p></details>
+<details><summary>2. Why Power Query?</summary><p>عشان التنضيف والتجهيز يحصلوا مرة واحدة قبل التحميل: أنواع البيانات، وشيل التكرار، والـ Trim، والـ unpivot، وتقسيم الـ equipment. وكل خطوة متسجّلة وبتتعاد مع كل Refresh.</p></details>
+<details><summary>3. Why did you make these cleaning decisions?</summary><p>ما مسحتش التقييمات اللي airline_id بتاعها صفر؛ سيبتها في Total Reviews وعلّمتها Unmatched واستبعدتها من تحليل الشركات. والقيم اللي اتملت أوتوماتيك عملتلها أعمدة _real بدل ما أمسحها. وcodeshare الفاضي بقى "Non-codeshare" عشان الفاضي يبقى له معنى.</p></details>
+<details><summary>4. Explain the relationships</summary><p>Dim_Airline هي المحور. كل Fact بيتربط بيها بـ airline_id بعلاقة many-to-one واتجاه واحد، فالفلتر بيمشي من الـ Dimension للـ Fact بدون غموض. علاقة المطار الوجهة inactive وبفعّلها في Measure اسمه Routes In بـ USERELATIONSHIP.</p></details>
+<details><summary>5. Fact vs dimension tables?</summary><p>الـ Fact بيتعدّ: خطوط وتقييمات وحوادث (Fact_Routes وFact_Reviews وFact_Accidents). والـ Dimension بيوصف: شركة أو مطار أو تاريخ. وSafety_Summary جدول مجمّع للتحقق بس، مش بربطه بجدول الحوادث.</p></details>
+<details><summary>6. DAX vs Power Query?</summary><p>Power Query بيجهّز الداتا على مستوى الصف قبل التحميل ومبيتأثرش بالفلاتر. DAX بيحسب أرقام بتتغيّر مع الـ Slicers زي Avg Rating وRecommend %. اللي أقدر أعمله في Power Query بعمله هناك.</p></details>
+<details><summary>7. Measures vs calculated columns?</summary><p>العمود المحسوب بيتحسب لكل صف ويتخزّن، زي Fatal Status وdecade. الـ Measure بيتحسب لحظة السؤال حسب الفلتر. استخدمت Measures للـ KPIs عشان تتجاوب مع الـ Slicers.</p></details>
+<details><summary>8. Why these visuals?</summary><p>الـ visuals اتحدّدت في البروشور وأنا نفّذتها: Dumbbell للمقارنة قبل وبعد، وPareto عشان نشوف إن نوع واحد بيسبب أغلب الوفيات، وSankey لتتبّع الحادثة لنتيجتها، وScatter للـ quadrant، وDecomposition Tree لاستكشاف التركّز.</p></details>
+<details><summary>9. How does it help decisions?</summary><p>بيمنع مقارنات غلط: جدول Coverage بيوريني إن مش كل شركة عندها الأبعاد التلاتة. والـ Status slicer بيوري إن القصة بتتغيّر بين الشركات الشغالة والمنتهية. والـ Scorecard بيحط الشبكة والسمعة والأمان جنب بعض.</p></details>
+<details><summary>10. Data-quality limitations?</summary><p>تقييمات كتير imputed فبستبعدها، وفي تقييمات مش متربطة بشركة، والحوادث بتغطي 2000 لـ 2026 بس، فصفر حوادث معناه مفيش مسجّل مش إنها آمنة. وتغطية الخطوط جزئية. ومصدر الداتا الأصلي مش موثّق في المواد اللي معايا.</p></details>
+<details><summary>11. What is incomplete and how will you finish?</summary><p>فاضل P09 لـ P15، وصفحتين الـ Tooltip، وسجل قرارات الداتا، والـ Validation النهائي. Measures أغلبهم جاهزة، فهبني الـ visuals بالترتيب وأقفل بمراجعة الإجماليات. أنا واقف عند P08 وده مكتوب بصراحة.</p></details>
+</div>
+<div class="n" dir="rtl" lang="ar"><p>ده قسم الأسئلة المتوقعة. كل إجابة مبنية على اللي عملته فعلًا في الملف. ولو السؤال عن حاجة لسه ما اتعملتش، هقول كدا بصراحة وأشرح هكملها إزاي. لو الأسئلة اتسألت بالإنجليزي، قول نفس الفكرة بكلماتك البسيطة.</p></div></section>
+
+</div></main>
+<aside id="notes" dir="rtl" lang="ar"><h3 dir="ltr">Speaker notes (Egyptian Arabic)</h3><div id="nt"></div></aside>
+<nav id="ctl"><button data-a="prev">◀ Prev</button><button data-a="next">Next ▶</button><button data-a="notes">Notes (N)</button><button data-a="full">Fullscreen (F)</button><button data-a="print">Print / PDF</button></nav>
+<script src="script.js"></script>
+</body></html>
